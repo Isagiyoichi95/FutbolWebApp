@@ -1,14 +1,23 @@
 ﻿Use DataDict.pkg
+Use DDValTbl.pkg
 
 Open entrenador
 Open equipo
 
+Object oNacionalidadTable is a CodeValidationTable
+    Set Type_Value to "NACION"
+End_Object
+
 Class centrenadorDataDictionary is a DataDictionary
-    
+
     Procedure Construct_Object
         Forward Send Construct_Object
-        Set Main_File to entrenador.File_Number
 
+        // Propiedad para controlar el despido
+        Property Boolean pbDespedir False
+
+        Set Main_File to entrenador.File_Number
+        Set Field_Option Field entrenador.EquipoID DD_REQUIRED to False
         Set Add_Server_File to equipo.File_Number
 
         Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
@@ -16,6 +25,26 @@ Class centrenadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // Proteger clave primaria
+        Set Key_Field_State Field entrenador.ID to True
+
+        // Campos obligatorios
+        Set Field_Option Field entrenador.Nombre DD_REQUIRED to True
+        Set Field_Option Field entrenador.Apellido DD_REQUIRED to True
+        Set Field_Value_Table Field entrenador.Nacionalidad to oNacionalidadTable
+
+    End_Procedure
+
+    Procedure Save_Main_File
+        Boolean bDespedir
+
+        Get pbDespedir to bDespedir
+
+        If (bDespedir) Begin
+            Set_Attribute DF_FIELD_IS_NULL of entrenador.File_Number 5 to True
+        End
+
+        Forward Send Save_Main_File
     End_Procedure
 
 End_Class

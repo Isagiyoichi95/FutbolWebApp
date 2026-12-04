@@ -1,5 +1,4 @@
-﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\ZoomEntrenador.wo
-// ZoomEntrenador
+﻿// ZoomEntrenador
 //
 
 Use cWebView.pkg
@@ -13,6 +12,7 @@ Use cequipoDataDictionary.dd
 Use centrenadorDataDictionary.dd
 
 Object oZoomEntrenador is a cWebView
+
     Set piColumnCount to 12
     Set psCaption to "ZoomEntrenador"
     Set peWebViewStyle to wvsDrilldown
@@ -21,22 +21,25 @@ Object oZoomEntrenador is a cWebView
     Set Verify_Save_Msg to 0
     Set piMaxWidth to 1024
 
+    // DataDictionaries
     Object oliga_DD is a cligaDataDictionary
-    End_Object 
+    End_Object
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
-    End_Object 
+        Set DDO_Server to oliga_DD
+    End_Object
 
     Object oentrenador_DD is a centrenadorDataDictionary
-        Set DDO_Server To oequipo_DD
-    End_Object 
+        Set DDO_Server to oequipo_DD
+    End_Object
 
-    Set Main_DD To oentrenador_DD
-    Set Server  To oentrenador_DD
+    Set Main_DD to oentrenador_DD
+    Set Server to oentrenador_DD
 
 
+    // Panel principal
     Object oWebMainPanel is a cWebPanel
+
         Set piColumnCount to 12
         WebSetResponsive piColumnCount rmMobile to 4
 
@@ -46,7 +49,7 @@ Object oZoomEntrenador is a cWebView
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "ID"
-        End_Object 
+        End_Object
 
         Object oentrenadorNombre is a cWebForm
             Entry_Item entrenador.Nombre
@@ -54,7 +57,7 @@ Object oZoomEntrenador is a cWebView
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "Nombre"
-        End_Object 
+        End_Object
 
         Object oentrenadorApellido is a cWebForm
             Entry_Item entrenador.Apellido
@@ -62,33 +65,33 @@ Object oZoomEntrenador is a cWebView
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "Apellido"
-        End_Object 
+        End_Object
 
-        Object oentrenadorNacionalidad is a cWebForm
+       Object oentrenadorNacionalidad is a cWebCombo
             Entry_Item entrenador.Nacionalidad
             Set piColumnSpan to 10
             Set piColumnIndex to 0
-            Set peLabelPosition to lpTop
             Set psLabel to "Nacionalidad"
-        End_Object 
+        End_Object
 
         Object oequipoID is a cWebForm
-            Entry_Item equipo.ID
+            Entry_Item entrenador.EquipoID
             Set piColumnSpan to 3
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "EquipoID"
             Set pbPromptButton to True
 
-// ToDo: Fill in the from-child parent Select view object name for navigate forward
-//            WebRegisterPath ntNavigateForward oSelectView
-
             Procedure OnPrompt
                 Send NavigatePath
             End_Procedure
-        End_Object 
-    End_Object 
 
+        End_Object
+
+    End_Object
+
+
+    // Grupo de botones
     Object oActionGroup is a cWebMenuGroup
 
         Object oSaveBtn is a cWebMenuItem
@@ -98,18 +101,17 @@ Object oZoomEntrenador is a cWebView
             Procedure OnClick
                 Send Request_Save
             End_Procedure
-
-        End_Object 
+        End_Object
 
         Object oEditBtn is a cWebMenuItem
             Set psCSSClass to "WebEditMenuItem"
             Set psCaption to "Edit"
+
             Procedure OnClick
                 Send ChangeEditMode True
                 Send SetActionButtons
             End_Procedure
-
-        End_Object 
+        End_Object
 
         Object oDeleteBtn is a cWebMenuItem
             Set psCSSClass to "WebDeleteMenuItem"
@@ -119,21 +121,78 @@ Object oZoomEntrenador is a cWebView
             Procedure OnClick
                 Send Request_Delete
             End_Procedure
-
-        End_Object 
+        End_Object
 
         Object oCancelChangesBtn is a cWebMenuItem
             Set psCSSClass to "WebIcon_Refresh"
             Set psCaption to "Clear Changes"
             Set peActionDisplay to adMenu
+
             Procedure OnClick
                 Send RefreshRecord
             End_Procedure
+        End_Object
 
-        End_Object 
-    End_Object 
+        // Botón para despedir al entrenador
+        Object oDespedirBtn is a cWebMenuItem
+            Set psCaption to "Despedir"
+            Set peActionDisplay to adMenu
 
+            Procedure OnClick
+                Send DespedirEntrenador
+            End_Procedure
+        End_Object
+
+    End_Object
+
+
+    // Procedimiento para despedir al entrenador
+    Procedure DespedirEntrenador
+
+        Boolean bHasRecord
+        Integer iEquipo
+
+        // Comprobar que hay un entrenador seleccionado
+        Get HasRecord of oentrenador_DD to bHasRecord
+
+        If (not(bHasRecord)) Begin
+            Send ShowInfoBox "No hay ningún entrenador seleccionado."
+            Procedure_Return
+        End
+
+        // Obtener el equipo actual
+        Get Field_Current_Value of oentrenador_DD Field entrenador.EquipoID to iEquipo
+
+        If (iEquipo = 0) Begin
+            Send ShowInfoBox "Este entrenador ya no tiene equipo."
+            Procedure_Return
+        End
+
+        // Activar el indicador de despido
+        Set pbDespedir of oentrenador_DD to True
+
+        // Marcar el campo como modificado
+        Set Field_Changed_Value of oentrenador_DD Field entrenador.EquipoID to 0
+
+        // Guardar los cambios
+        Send Request_Save of oentrenador_DD
+
+        // Desactivar el indicador
+        Set pbDespedir of oentrenador_DD to False
+
+        If (Err) Begin
+            Send ShowInfoBox "Error al despedir al entrenador."
+        End
+        Else Begin
+            Send ShowInfoBox "Entrenador despedido correctamente."
+        End
+
+    End_Procedure
+
+
+    // Controlar la visibilidad de los botones
     Procedure SetActionButtons
+
         tWebNavigateData NavigateData
         Boolean bHasRecord
         Handle hoDD
@@ -142,11 +201,11 @@ Object oZoomEntrenador is a cWebView
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
 
-        // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+        WebSet pbRender of oDespedirBtn to False
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -155,34 +214,39 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oSaveBtn to True
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
+            WebSet pbRender of oDespedirBtn to bHasRecord
         End
+
     End_Procedure
 
+
+    // Cerrar la vista después de guardar
     Procedure OnViewSaved Handle hoServer Boolean bChanged
-        // Close after save
         Send NavigateClose Self
     End_Procedure
 
-    // this will close the view after a delete
+
+    // Cerrar la vista después de eliminar
     Procedure OnViewDeleted Handle hoDDO
         Send NavigateClose Self
     End_Procedure
 
+
+    // Navegación entre vistas
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+
         Case Begin
+
             Case (NavigateData.eNavigateType = nfFromMain)
-                // If from main, this is a propbably a main file Select to Zoom.
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromParent)
-                // If from parent, this is a constrained drill down.
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromChild)
-                // If from child, this is a probably a parent Zoom from a Zoom.
                 Case Break
 
-            Case Else // must be nfUndefined
+            Case Else
 
         Case End
 
@@ -190,4 +254,4 @@ Object oZoomEntrenador is a cWebView
 
     End_Procedure
 
-End_Object 
+End_Object
