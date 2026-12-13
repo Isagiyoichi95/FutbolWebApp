@@ -1,0 +1,331 @@
+﻿
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg
+Use cWebButton.pkg
+Use cWebLabel.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebColumnButton.pkg
+
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+Use cposicionDataDictionary.dd
+
+Object oSelectJugadorPosicion is a cWebView
+
+    Set piColumnCount to 12
+    Set psCaption to "Editar posiciones del jugador"
+    Set pbShowCaption to True
+    Set piMaxWidth to 1024
+
+    Property Integer piJugadorID 0
+    Property Integer piPosicionSeleccionada 0
+    Property Integer piJugadorPosicionSeleccionada 0
+
+    Object oliga_DD is a cligaDataDictionary
+    End_Object
+
+    Object oequipo_DD is a cequipoDataDictionary
+        Set DDO_Server to oliga_DD
+    End_Object
+
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server to oequipo_DD
+    End_Object
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+    End_Object
+
+    Set Main_DD to ojugadorposicion_DD
+    Set Server to ojugadorposicion_DD
+
+
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        String sJugadorID
+        Integer iJugadorID
+
+        Get NamedValueGet NavigateData.NamedValues "JugadorID" to sJugadorID
+        Move (Integer(sJugadorID)) to iJugadorID
+
+        Set piJugadorID to iJugadorID
+        WebSet psValue of oJugadorID to sJugadorID
+    End_Procedure
+
+
+    Procedure OnLoad
+        Forward Send OnLoad
+
+        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+        Send RefreshListFromDD of oPosicionesJugador
+
+        Send Find of oposicion_DD FIRST_RECORD 1
+        Send RefreshListFromDD of oTodasLasPosiciones
+    End_Procedure
+
+
+    // Añadir posición al jugador
+
+    Procedure AddPosicion
+        Integer iJugadorID
+        Integer iPosicionID
+        Integer iJugadorGuardado
+        Integer iPosicionGuardada
+
+        Get piJugadorID to iJugadorID
+        Get piPosicionSeleccionada to iPosicionID
+
+        If (iJugadorID <= 0 or iPosicionID <= 0) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "Selecciona un jugador y una posición."
+            Procedure_Return
+        End
+
+        // Buscar el jugador
+        Send Clear of ojugador_DD
+        Move iJugadorID to jugador.ID
+        Send Request_Find of ojugador_DD EQ jugador.File_Number 1
+
+        If (not(Found)) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "No se encuentra el jugador."
+            Procedure_Return
+        End
+
+        // Buscar la posición
+        Send Clear of oposicion_DD
+        Move iPosicionID to posicion.ID
+        Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+
+        If (not(Found)) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "No se encuentra la posición."
+            Procedure_Return
+        End
+
+        // Preparar el registro hijo
+        Send Clear of ojugadorposicion_DD
+
+        Set Field_Changed_Value of ojugadorposicion_DD ;
+            Field jugadorposicion.JugadorID to iJugadorID
+
+        Set Field_Changed_Value of ojugadorposicion_DD ;
+            Field jugadorposicion.PosicionID to iPosicionID
+
+        // Comprobar los valores antes de guardar
+        Get Field_Current_Value of ojugadorposicion_DD ;
+            Field jugadorposicion.JugadorID to iJugadorGuardado
+
+        Get Field_Current_Value of ojugadorposicion_DD ;
+            Field jugadorposicion.PosicionID to iPosicionGuardada
+
+        Showln "JugadorID: " iJugadorID
+        Showln "PosicionID: " iPosicionID
+        Showln "Campo JugadorID: " iJugadorGuardado
+        Showln "Campo PosicionID: " iPosicionGuardada
+
+        // Guardar el registro
+        Send Request_Save of ojugadorposicion_DD
+
+        // Actualizar la lista
+        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+        Send RefreshListFromDD of oPosicionesJugador
+
+    End_Procedure
+
+
+    // Quitar posición asignada al jugador
+
+    Procedure DeletePosicion
+        Integer iRelacionID
+        Integer iJugadorID
+
+        Get piJugadorPosicionSeleccionada to iRelacionID
+        Get piJugadorID to iJugadorID
+
+        If (iRelacionID <= 0) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "Selecciona primero una posición asignada."
+            Procedure_Return
+        End
+
+        // Buscar la relación seleccionada
+        Send Clear of ojugadorposicion_DD
+
+        Move iRelacionID to jugadorposicion.ID
+
+        Send Request_Find of ojugadorposicion_DD ;
+            EQ jugadorposicion.File_Number 1
+
+        If (not(Found)) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "No se encuentra la asignación seleccionada."
+            Procedure_Return
+        End
+
+        // Comprobar que pertenece al jugador actual
+        If (jugadorposicion.JugadorID <> iJugadorID) Begin
+            WebSet psValue of oPosicionSeleccionadaForm to ;
+                "La posición no pertenece a este jugador."
+            Procedure_Return
+        End
+
+        // Eliminar únicamente la relación
+        Send Request_Delete of ojugadorposicion_DD
+
+        Set piJugadorPosicionSeleccionada to 0
+
+        WebSet psValue of oPosicionSeleccionadaForm to ;
+            "Posición eliminada correctamente."
+
+        // Actualizar la lista
+        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+        Send RefreshListFromDD of oPosicionesJugador
+
+    End_Procedure
+
+
+    Object oWebMainPanel is a cWebPanel
+
+        Set piColumnCount to 12
+
+        Object oTitulo is a cWebLabel
+            Set psCaption to "Posiciones del jugador"
+            Set piColumnSpan to 12
+        End_Object
+
+        Object oJugadorID is a cWebForm
+            Set psLabel to "ID del jugador"
+            Set piColumnSpan to 4
+            Set pbEnabled to False
+        End_Object
+
+        Object oPosicionSeleccionadaForm is a cWebForm
+            Set psLabel to "Información"
+            Set piColumnSpan to 12
+            Set pbEnabled to False
+        End_Object
+
+        Object oVolverBtn is a cWebButton
+            Set psCaption to "Volver"
+            Set piColumnSpan to 3
+
+            Procedure OnClick
+                Send NavigateClose Self
+            End_Procedure
+        End_Object
+
+        Object oAnadirPosicionBtn is a cWebButton
+            Set psCaption to "Añadir posición"
+            Set piColumnSpan to 4
+
+            Procedure OnClick
+                Send AddPosicion
+            End_Procedure
+        End_Object
+
+        Object oQuitarPosicionBtn is a cWebButton
+            Set psCaption to "Quitar posición"
+            Set piColumnSpan to 4
+
+            Procedure OnClick
+                Send DeletePosicion
+            End_Procedure
+        End_Object
+
+
+        // Posiciones asignadas al jugador
+
+        Object oPosicionesJugador is a cWebList
+
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set pbShowHeader to True
+            Set pbFillHeight to True
+            Set piSortColumn to 0
+            Set pbServerOnRowClick to True
+
+            Procedure OnRowClick String sRowID Integer iColumnIndex
+                Integer iRelacionID
+                String sMensaje
+
+                Get Field_Current_Value of ojugadorposicion_DD ;
+                    Field jugadorposicion.ID to iRelacionID
+
+                Set piJugadorPosicionSeleccionada to iRelacionID
+
+                Move ("Asignación seleccionada: " + String(iRelacionID)) ;
+                    to sMensaje
+
+                WebSet psValue of oPosicionSeleccionadaForm to sMensaje
+            End_Procedure
+
+            Object oPosicionID is a cWebColumn
+                Entry_Item jugadorposicion.PosicionID
+                Set psCaption to "ID Posición"
+                Set piWidth to 120
+            End_Object
+
+            Object oNombrePosicion is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posición"
+                Set piWidth to 250
+            End_Object
+
+            Object oJugadorIDCol is a cWebColumn
+                Entry_Item jugadorposicion.JugadorID
+                Set psCaption to "ID Jugador"
+                Set piWidth to 150
+            End_Object
+
+        End_Object
+
+
+        // Todas las posiciones disponibles
+
+        Object oTodasLasPosiciones is a cWebList
+
+            Set Server to oposicion_DD
+            Set piColumnSpan to 12
+            Set pbShowHeader to True
+            Set pbFillHeight to True
+            Set pbServerOnRowClick to True
+
+            Procedure OnRowClick String sRowID Integer iColumnIndex
+                Integer iPosicionID
+                String sPosicionID
+
+                Get Field_Current_Value of oposicion_DD ;
+                    Field posicion.ID to iPosicionID
+
+                Move (String(iPosicionID)) to sPosicionID
+
+                Set piPosicionSeleccionada to iPosicionID
+
+                WebSet psValue of oPosicionSeleccionadaForm to sPosicionID
+            End_Procedure
+
+            Object oPosicionIDDisponible is a cWebColumn
+                Entry_Item posicion.ID
+                Set psCaption to "ID Posición"
+                Set piWidth to 120
+            End_Object
+
+            Object oNombrePosicionDisponible is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Todas las posiciones"
+                Set piWidth to 250
+            End_Object
+
+        End_Object
+
+    End_Object
+
+End_Object
