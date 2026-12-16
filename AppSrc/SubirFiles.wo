@@ -1,0 +1,125 @@
+﻿
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebFileUploadButton.pkg
+
+
+Object oSubirFiles is a cWebView
+
+    Set psCaption to "Subir archivos PDF"
+    Set peWebViewStyle to wvsDrilldown
+    Set piColumnCount to 12
+    Set piMaxWidth to 1000
+    Set pbShowCaption to True
+
+
+    // ---------------------------------------------
+    // PANEL PRINCIPAL
+    // ---------------------------------------------
+
+    Object oMainPanel is a cWebPanel
+
+        Set piColumnCount to 12
+
+
+        // -----------------------------------------
+        // CARPETA BLANCO
+        // -----------------------------------------
+
+        Object oGrupoBlanco is a cWebGroup
+
+            Set psCaption to "CARPETA BLANCO"
+            Set psCSSClass to "GrupoBlanco"
+
+            Object oTextoBlanco is a cWebLabel
+
+                Set psCaption to "Arrastra aquí tus archivos PDF o utiliza el botón."
+
+            End_Object
+
+            Object oSubirBlanco is a cWebFileUploadButton
+
+                Set phoDropZone to oGrupoBlanco
+                Set psCaption to "Seleccionar PDF para blanco"
+                Set psAccept to ".pdf,application/pdf"
+                Set pbShowDialog to True
+
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+
+                    String sPath
+                    String sExtension
+
+                    Move (Lowercase(sFileName)) to sExtension
+                    Move (Right(sExtension, 4)) to sExtension
+
+                    If (sExtension = ".pdf") Begin
+
+                        If ((sMime = "") or (Lowercase(sMime) = "application/pdf")) Begin
+
+                            Move ("C:\DataFlex Projects\FutbolWebApp\blanco\" + sFileName) to sPath
+
+                        End
+
+                    End
+
+                    Function_Return sPath
+
+                End_Function
+
+            End_Object
+
+        End_Object
+
+
+        // -----------------------------------------
+        // CARPETA NEGRO
+        // -----------------------------------------
+
+        Object oGrupoNegro is a cWebGroup
+
+            Set psCaption to "CARPETA NEGRO"
+            Set psCSSClass to "GrupoNegro"
+
+            Object oTextoNegro is a cWebLabel
+
+                Set psCaption to "Arrastra aquí tus archivos PDF o utiliza el botón."
+
+            End_Object
+
+            Object oSubirNegro is a cWebFileUploadButton
+
+                Set phoDropZone to oGrupoNegro
+                Set psCaption to "Seleccionar PDF para negro"
+                Set psAccept to ".pdf,application/pdf"
+                Set pbShowDialog to True
+
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+
+                    String sPath
+                    String sExtension
+
+                    Move (Lowercase(sFileName)) to sExtension
+                    Move (Right(sExtension, 4)) to sExtension
+
+                    If (sExtension = ".pdf") Begin
+
+                        If ((sMime = "") or (Lowercase(sMime) = "application/pdf")) Begin
+
+                            Move ("C:\DataFlex Projects\FutbolWebApp\negro\" + sFileName) to sPath
+
+                        End
+
+                    End
+
+                    Function_Return sPath
+
+                End_Function
+
+            End_Object
+
+        End_Object
+
+    End_Object
+
+End_Object
